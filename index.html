@@ -96,8 +96,10 @@ body{background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSyste
 #nmsw,.fhsw{display:flex;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:3px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .nm{background:none;border:none;color:rgba(255,255,255,.65);font-size:11px;font-weight:800;padding:6px 14px;border-radius:16px;cursor:pointer;letter-spacing:.3px;transition:background .15s,color .15s}
 .nm.on{background:var(--ag);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-#nm-bg{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(12px)}
-#nm-bg .ic{width:16px;height:16px}
+#nm-bg,#nm-spin{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(12px)}
+#nm-bg .ic,#nm-spin .ic{width:16px;height:16px}
+#nm-spin.off{opacity:.5}
+#nm-spin.off .ic{stroke:var(--t3)}
 
 #sp-scroll{position:relative;z-index:2;flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:14px 22px 18px;gap:0}
 #sp-scroll>#inf,#sp-scroll>#seek,#sp-scroll>#vol,#sp-scroll>#ctrls,#sp-scroll>#modes,#sp-scroll>#pills,#sp-scroll>#lyrbox,#sp-scroll>#wave{max-width:520px}
@@ -456,6 +458,34 @@ body.light #tut-box{background:#fff}
 #tut-footer{display:flex;gap:8px;padding:12px 20px 20px}
 #tut-prev{flex:1;padding:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);color:var(--t2);border-radius:12px;font-size:13px;cursor:pointer;font-weight:700}
 #tut-next{flex:2;padding:12px;background:var(--ag);border:none;color:#fff;border-radius:12px;font-size:13px;cursor:pointer;font-weight:800;box-shadow:0 4px 14px rgba(124,92,252,.35)}
+
+/* ═══ ANIMATION (cfg.anim) ═══ */
+@keyframes scrIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes mpUp{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+@keyframes mbgIn{from{opacity:0}to{opacity:1}}
+@keyframes navPop{0%{transform:scale(.8)}60%{transform:scale(1.28)}100%{transform:scale(1.12)}}
+.scr.on{animation:scrIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+#pld.on{animation:scrIn .28s cubic-bezier(.2,.8,.2,1) backwards}
+.mbg.on{animation:mbgIn .2s ease}
+.mbg.on .mp{animation:mpUp .32s cubic-bezier(.2,.9,.3,1) backwards}
+.nt.on svg{animation:navPop .35s ease}
+.nt,.act,.pl,.md,.lsb,.fb,.slopt,.eqp,.tc,.plr,.thr,.hbtn,.bgc{transition:transform .14s ease,background .15s,color .15s,border-color .15s}
+.nt:active,.act:active,.md:active,.lsb:active,.fb:active,.slopt:active,.eqp:active,.tc:active,.plr:active,.thr:active{transform:scale(.95)}
+body.no-anim *:not(#jkrot),body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important}
+
+/* ═══ THEME HOOKS (--mf-*) ═══ */
+body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif);background-image:var(--mf-bg-image,none);background-size:cover;background-position:center;background-attachment:fixed}
+.hcv,.sc{border-radius:var(--mf-r-card,16px)}
+#hban{border-radius:var(--mf-r-banner,22px)}
+.hbtn,.pl,.fb{border-radius:var(--mf-r-btn,20px)}
+.thr{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
+.thr.on{background:var(--s2)}
+.thsw{width:44px;height:44px;border-radius:12px;flex-shrink:0;border:1px solid rgba(255,255,255,.14)}
+.thn{font-size:13px;font-weight:600}
+.ths{font-size:10px;color:var(--t3);margin-top:2px}
+.thck{color:var(--a2);font-weight:800;font-size:16px}
+.thdel{background:none;border:none;color:var(--red);font-size:12px;cursor:pointer;padding:6px;font-weight:700}
+#thfi{display:none}
 </style>
 </head>
 <body>
@@ -600,6 +630,7 @@ body.light #tut-box{background:#fff}
       <button class="nm" data-m="full" onclick="setNowMode('full')">フル</button>
     </div>
     <button id="nm-bg" onclick="openBgPick(curIdx)" aria-label="背景を設定"><svg class="ic"><use href="#i-image"/></svg></button>
+    <button id="nm-spin" onclick="togSpin()" aria-label="レコード回転 ON/OFF"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 8 16 8"/></svg></button>
   </div>
   <div id="sp-scroll">
     <div id="jkw" onclick="openJKFull()">
@@ -770,6 +801,17 @@ body.light #tut-box{background:#fff}
     <div class="tc" style="background:linear-gradient(135deg,#00bbcc,#00ddee)" onclick="setTheme('#00bbcc','#33ddee',this)"></div>
     <div class="tc" style="background:linear-gradient(135deg,#ff6633,#ffaa55)" onclick="setTheme('#ff6633','#ffaa55',this)"></div>
   </div>
+  <div class="seth">アニメーション</div>
+  <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#ff6644,#ffaa55)"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div class="setl">画面・ボタンのアニメーション<div class="setsb">画面遷移・ポップアップ・タップ時の動き（レコード回転は別設定）</div></div><label class="tog"><input type="checkbox" id="togan" checked onchange="togAnim(this)"><div class="tog-tr"></div><div class="tog-th"></div></label></div>
+  <div class="seth">UI着せ替え</div>
+  <div id="themelist"></div>
+  <div class="acts" style="padding-top:12px">
+    <label class="act" for="thfi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg>テーマを読み込む</label>
+    <button class="act" onclick="copyThemePrompt()"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>AI用プロンプト</button>
+    <button class="act" onclick="exportTheme()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>書き出し</button>
+  </div>
+  <div class="bghint">ChatGPTやClaudeに「AI用プロンプト」を貼り付けて好きなUIを伝えると、テーマファイル(.json)が生成されます。それを「テーマを読み込む」で選ぶと着せ替えできます。</div>
+  <input type="file" id="thfi" accept=".json,application/json" onchange="importThemeFile(this)">
   <div class="seth">再生</div>
   <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#44cc88,#66eebb)"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg></div><div class="setl">クロスフェード<div class="setsb">曲間をスムーズに切り替え</div></div><label class="tog"><input type="checkbox" id="togcf" onchange="cfg.cf=this.checked;saveCfg()"><div class="tog-tr"></div><div class="tog-th"></div></label></div>
   <div class="seth">アカウント</div>
@@ -898,8 +940,8 @@ body.light #tut-box{background:#fff}
 // ═══ STATE ═══
 const $=id=>document.getElementById(id);
 const NOTE='<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
-let lib=[], playlists=[], hist=[], bgs=[];
-let cfg={vol:80,dark:true,bg:true,cf:false,accent:'#7c5cfc',accent2:'#b090ff',nowMode:'normal'};
+let lib=[], playlists=[], hist=[], bgs=[], themes=[];
+let cfg={vol:80,dark:true,bg:true,cf:false,accent:'#7c5cfc',accent2:'#b090ff',nowMode:'normal',spin:true,anim:true,themeId:null};
 let curIdx=-1, isPlay=false, shuffOn=false, repMode=0, randOn=false, fadeOn=false;
 let sortMode='added', filtMode='all', editIdx=-1;
 let sleepEnd=0, sleepTid=null;
@@ -952,6 +994,7 @@ async function saveMetaToDB(){
     await idbPut(STORE_META,{key:'bgs',value:bgs});
     await idbPut(STORE_META,{key:'playlists',value:playlists});
     await idbPut(STORE_META,{key:'hist',value:hist.slice(0,100)});
+    await idbPut(STORE_META,{key:'themes',value:themes});
     await idbPut(STORE_META,{key:'cfg',value:cfg});
   }catch(e){console.error('saveMeta failed',e);toast('⚠ 保存に失敗しました');}
 }
@@ -965,6 +1008,8 @@ async function loadFromDB(){
   if(plRec) playlists=plRec.value||[];
   const hRec=await idbGet(STORE_META,'hist');
   if(hRec) hist=hRec.value||[];
+  const thRec=await idbGet(STORE_META,'themes');
+  if(thRec) themes=thRec.value||[];
   const cRec=await idbGet(STORE_META,'cfg');
   if(cRec) Object.assign(cfg,cRec.value||{});
 }
@@ -1003,7 +1048,7 @@ async function boot(){
   buildWave(); buildEQUI();
   $('bgvid').muted=true;
   setNowMode(cfg.nowMode,true);
-  renderLib(); renderPLs(); renderStats(); renderBgGrid();
+  renderLib(); renderPLs(); renderStats(); renderBgGrid(); renderThemeList();
   setupSeek(); setupVol(); setupKeys();
   aud.addEventListener('timeupdate',onTime);
   aud.addEventListener('ended',onEnded);
@@ -1023,6 +1068,13 @@ async function boot(){
 }
 
 function applyCfg(){
+  applyCfg0();
+  $('togan').checked=cfg.anim!==false;
+  document.body.classList.toggle('no-anim',cfg.anim===false);
+  syncSpinBtn();
+  applyTheme(activeTheme());
+}
+function applyCfg0(){
   $('volinp').value=cfg.vol;
   $('togdk').checked=cfg.dark;
   $('togbg').checked=cfg.bg;
@@ -1338,7 +1390,7 @@ function syncNP(t,newTrack){
   applyNowBg(t,!!newTrack);   // 曲に設定された背景へ切り替え（未設定ならデフォルト）
 }
 function syncJK(){
-  const r=$('jkrot'); if(r) r.classList.toggle('go', isPlay);
+  const r=$('jkrot'); if(r) r.classList.toggle('go', isPlay && cfg.spin!==false);
 }
 const PLIC='<polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>',PAUSIC='<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>';
 function syncPB(){
@@ -1477,7 +1529,7 @@ function calcRec(){
 }
 function cardHTML(t){
   const isN=lib[curIdx]&&lib[curIdx].id===t.id;
-  return `<div class="hc${isN?' now':''}" onclick="playById('${t.id}',true)"><div class="hcv">${t.cover?`<img src="${t.cover}" alt="" loading="lazy">`:NOTE}<div class="hcp"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg></div></div><div class="hct">${esc(t.title)}</div><div class="hca">${esc(t.artist)}</div></div>`;
+  return `<div class="hc${isN?' now':''}" onclick="playById('${t.id}')"><div class="hcv">${t.cover?`<img src="${t.cover}" alt="" loading="lazy">`:NOTE}<div class="hcp"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg></div></div><div class="hct">${esc(t.title)}</div><div class="hca">${esc(t.artist)}</div></div>`;
 }
 function secHTML(key,title,tracks,more,empty){
   return `<div class="hsec"><div class="hsh"><h3>${title}</h3>${more&&tracks.length?`<button class="hmore" onclick="${more}">もっと見る ›</button>`:''}</div>${tracks.length?`<div class="hrow" data-k="${key}">${tracks.map(cardHTML).join('')}</div>`:`<div class="hemp">${empty}</div>`}</div>`;
@@ -1514,7 +1566,7 @@ function renderBanner(){
 function bannerMain(){
   if(!lib.length){goTab('sl');return;}
   shuffOn=true;$('bshuf').classList.add('on');
-  playTrack(rndIdx(),false,true);
+  playTrack(rndIdx(),false,false);
 }
 
 // ═══ LIBRARY ═══
@@ -1872,7 +1924,7 @@ function setSleep(mins,btn){
 function tickSleep(){const r=Math.max(0,Math.floor((sleepEnd-Date.now())/1000));$('slpbtn').textContent=`😴 ${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`;}
 
 // ═══ SETTINGS ═══
-function togDark(cb){cfg.dark=cb.checked;document.body.classList.toggle('light',!cfg.dark);saveCfg();}
+function togDark(cb){cfg.dark=cb.checked;document.body.classList.toggle('light',!cfg.dark);applyTheme(activeTheme());saveCfg();}
 function togBG(cb){cfg.bg=cb.checked;if(!cfg.bg)$('bgart').classList.remove('on');else if(curIdx>=0&&lib[curIdx]?.cover){$('bgart').style.backgroundImage=`url(${lib[curIdx].cover})`;$('bgart').classList.add('on');}saveCfg();}
 function setTheme(c1,c2,el){const r=document.documentElement.style;r.setProperty('--a',c1);r.setProperty('--a2',c2);r.setProperty('--ag',`linear-gradient(135deg,${c1},${c2})`);document.querySelectorAll('.tc').forEach(e=>e.classList.remove('on'));el.classList.add('on');cfg.accent=c1;cfg.accent2=c2;saveCfg();}
 async function clearAll(){
@@ -1882,7 +1934,8 @@ async function clearAll(){
   Object.values(urlCache).forEach(u=>URL.revokeObjectURL(u));
   Object.keys(urlCache).forEach(k=>delete urlCache[k]);
   bgTok++; bgClear(); bgCurId=null; $('nowbg').classList.remove('show'); $('sp').classList.remove('hasbg');
-  lib=[];bgs=[];playlists=[];hist=[];curIdx=-1;recIds=null;recDirty=true;
+  lib=[];bgs=[];playlists=[];hist=[];themes=[];cfg.themeId=null;curIdx=-1;recIds=null;recDirty=true;
+  applyTheme(null);renderThemeList();
   await idbClear(STORE_FILES);await idbClear(STORE_META);
   renderLib();renderPLs();renderStats();renderBgGrid();calcDBSize();updateMini();
   $('inf-tit').textContent='曲を選んでください';
@@ -2113,6 +2166,163 @@ function openTut(){
   $('tut').classList.add('on');
 }
 function closeTut(){$('tut').classList.remove('on');}
+
+// ═══ SPIN / ANIMATION SETTINGS ═══
+function syncSpinBtn(){const b=$('nm-spin');if(b)b.classList.toggle('off',cfg.spin===false);}
+function togSpin(){cfg.spin=cfg.spin===false;syncSpinBtn();syncJK();saveMetaToDB();toast(cfg.spin?'レコード回転 ON':'レコード回転 OFF');}
+function togAnim(cb){cfg.anim=cb.checked;document.body.classList.toggle('no-anim',!cfg.anim);saveMetaToDB();}
+
+// ═══ THEME ENGINE ═══
+// テーマJSON: {format:'musicflow-theme',version:1,id,name,author,mode,colors:{bg,s1..},gradient,radius,font,bgImage,css}
+// colors のキー名 = CSS変数名(--bg,--s1,--a ...)。追加トークンは --mf-* (--mf-font,--mf-r-card,--mf-r-btn,--mf-r-banner,--mf-bg-image)
+const DEFAULT_COLORS={bg:'#080810',s1:'#10101e',s2:'#181828',s3:'#20203a',s4:'#2a2a48',a:'#7c5cfc',a2:'#b090ff',t:'#eeeeff',t2:'#8888bb',t3:'#44445a',red:'#ff5577',gold:'#ffcc44'};
+const COLOR_KEYS=Object.keys(DEFAULT_COLORS);
+const COLOR_RE=/^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\([0-9\s.,%\/-]+\))$/i;
+const BUILTIN_THEMES=[
+ {id:'default',name:'MusicFlow（標準）',author:'MusicFlow',builtin:true,colors:{}},
+ {id:'sakura',name:'Sakura',author:'MusicFlow',builtin:true,mode:'light',colors:{bg:'#fff5f8',s1:'#ffffff',s2:'#fff0f5',s3:'#ffe3ec',s4:'#f6cfdb',a:'#ff5c8a',a2:'#ff8fb1',t:'#3a1f2b',t2:'#7a4a5c',t3:'#b58a99'},gradient:{from:'#ff5c8a',to:'#ffa6c1',angle:135}},
+ {id:'forest',name:'Forest',author:'MusicFlow',builtin:true,mode:'dark',colors:{bg:'#07120d',s1:'#0d1c15',s2:'#12281d',s3:'#193527',s4:'#234733',a:'#3ddc84',a2:'#8af0b4',t:'#e8fff0',t2:'#8fbfa2',t3:'#4d6e5b'},gradient:{from:'#3ddc84',to:'#8af0b4',angle:135}},
+ {id:'neon',name:'Neon',author:'MusicFlow',builtin:true,mode:'dark',colors:{bg:'#05020f',s1:'#0c0720',s2:'#130b30',s3:'#1c1145',s4:'#2b1a66',a:'#00e5ff',a2:'#ff3df2',t:'#f2eaff',t2:'#a28cd6',t3:'#5b4a85'},gradient:{from:'#00e5ff',to:'#ff3df2',angle:135},radius:{card:6,button:6,banner:8}}
+];
+const allThemes=()=>BUILTIN_THEMES.concat(themes);
+function activeTheme(){return allThemes().find(x=>x.id===cfg.themeId)||null;}
+
+function sanitizeCss(css){
+  css=String(css||'').replace(/\/\*[\s\S]*?\*\//g,'');
+  if(css.length>30000) throw new Error('css が大きすぎます（30KBまで）');
+  if(/@import|@font-face|@charset|expression\s*\(|javascript:|behavior\s*:|-moz-binding|<\s*\/?\s*(style|script)/i.test(css)) throw new Error('css に使用できない記述があります');
+  const re=/url\(\s*(['"]?)(.*?)\1\s*\)/gi; let m;
+  while((m=re.exec(css))){ if(!/^data:image\//i.test(m[2].trim())) throw new Error('css の url() は data:image のみ使用できます'); }
+  if((css.match(/\{/g)||[]).length!==(css.match(/\}/g)||[]).length) throw new Error('css の { } の数が合いません');
+  return css;
+}
+function normalizeTheme(raw){
+  if(!raw||typeof raw!=='object') throw new Error('JSONの形式が正しくありません');
+  if(raw.format!=='musicflow-theme') throw new Error('MusicFlowのテーマファイルではありません（format）');
+  if(raw.version!==1) throw new Error('未対応のバージョンです（version は 1）');
+  const t={format:'musicflow-theme',version:1};
+  t.name=String(raw.name||'').trim().slice(0,40);
+  if(!t.name) throw new Error('name がありません');
+  t.author=String(raw.author||'').slice(0,40);
+  let id=String(raw.id||''); if(!/^[A-Za-z0-9_-]{1,40}$/.test(id)) id='t'+Date.now().toString(36);
+  t.id=id;
+  if(raw.mode!==undefined){ if(raw.mode!=='dark'&&raw.mode!=='light') throw new Error('mode は dark か light'); t.mode=raw.mode; }
+  t.colors={};
+  const c=raw.colors||{};
+  for(const k of Object.keys(c)){
+    if(!COLOR_KEYS.includes(k)) continue;
+    const v=String(c[k]).trim();
+    if(!COLOR_RE.test(v)) throw new Error('色 "'+k+'" の値が不正です: '+v);
+    t.colors[k]=v;
+  }
+  if(raw.gradient){
+    const g=raw.gradient, f=String(g.from||'').trim(), to=String(g.to||'').trim();
+    if(!COLOR_RE.test(f)||!COLOR_RE.test(to)) throw new Error('gradient の色が不正です');
+    const ang=Number(g.angle); t.gradient={from:f,to:to,angle:isFinite(ang)?Math.max(0,Math.min(360,ang)):135};
+  }
+  if(raw.radius){
+    t.radius={};
+    for(const k of ['card','button','banner']){ if(raw.radius[k]===undefined) continue; const n=Number(raw.radius[k]); if(!isFinite(n)||n<0||n>40) throw new Error('radius.'+k+' は 0〜40'); t.radius[k]=n; }
+  }
+  if(raw.font){ const f=String(raw.font).trim(); if(f.length>100||!/^[\w\s,'"\-ぁ-んァ-ヶ一-龠]+$/.test(f)) throw new Error('font が不正です'); t.font=f; }
+  if(raw.bgImage){ const b=String(raw.bgImage); if(b.length>1500000||!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(b)) throw new Error('bgImage は data:image の base64（約1MBまで）'); t.bgImage=b; }
+  if(raw.css) t.css=sanitizeCss(raw.css);
+  return t;
+}
+
+let _thVars=[];
+function applyAccentVars(){
+  if(!cfg.accent) return;
+  const r=document.documentElement.style;
+  r.setProperty('--a',cfg.accent);
+  r.setProperty('--a2',cfg.accent2||cfg.accent);
+  r.setProperty('--ag','linear-gradient(135deg,'+cfg.accent+','+(cfg.accent2||cfg.accent)+')');
+}
+function applyTheme(t){
+  const r=document.documentElement.style;
+  _thVars.forEach(k=>r.removeProperty(k)); _thVars=[];
+  let st=$('mf-theme-css');
+  if(!st){st=document.createElement('style');st.id='mf-theme-css';document.head.appendChild(st);}
+  st.textContent='';
+  applyAccentVars();
+  document.body.classList.toggle('light',!cfg.dark);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(!t||t.id==='default'){ if(meta)meta.content=cfg.dark?'#080810':'#f0f0f8'; return; }
+  const set=(k,v)=>{r.setProperty(k,v);_thVars.push(k);};
+  const c=t.colors||{};
+  Object.keys(c).forEach(k=>set('--'+k,c[k]));
+  if(t.gradient) set('--ag','linear-gradient(' +t.gradient.angle+'deg,'+t.gradient.from+','+t.gradient.to+')');
+  else if(c.a) set('--ag','linear-gradient(135deg,'+c.a+','+(c.a2||c.a)+')');
+  if(t.mode) document.body.classList.toggle('light',t.mode==='light');
+  if(t.radius){
+    if(t.radius.card!==undefined) set('--mf-r-card',t.radius.card+'px');
+    if(t.radius.button!==undefined) set('--mf-r-btn',t.radius.button+'px');
+    if(t.radius.banner!==undefined) set('--mf-r-banner',t.radius.banner+'px');
+  }
+  if(t.font) set('--mf-font',t.font+",-apple-system,'Segoe UI',system-ui,sans-serif");
+  if(t.bgImage) set('--mf-bg-image','url("'+t.bgImage+'")');
+  if(t.css) st.textContent=t.css;
+  if(meta&&c.bg) meta.content=c.bg;
+}
+function setThemeId(id){
+  cfg.themeId=(id==='default')?null:id;
+  applyTheme(activeTheme());
+  saveMetaToDB(); renderThemeList();
+  const t=activeTheme(); toast('テーマ: '+(t?t.name:'MusicFlow（標準）'));
+}
+function renderThemeList(){
+  const el=$('themelist'); if(!el) return;
+  const cur=cfg.themeId||'default';
+  el.innerHTML=allThemes().map(t=>{
+    const c=Object.assign({},DEFAULT_COLORS,t.colors||{});
+    const sw='linear-gradient(135deg,'+c.bg+' 0 40%,'+c.s3+' 40% 60%,'+c.a+' 60% 100%)';
+    return '<div class="thr'+(t.id===cur?' on':'')+'" onclick="setThemeId(\''+t.id+'\')"><div class="thsw" style="background:'+sw+'"></div><div style="flex:1;min-width:0"><div class="thn">'+esc(t.name)+'</div><div class="ths">'+(t.builtin?'標準テーマ':'読み込み済み')+(t.author?' ・ '+esc(t.author):'')+'</div></div>'+(t.id===cur?'<span class="thck">✓</span>':'')+(t.builtin?'':'<button class="thdel" onclick="event.stopPropagation();delTheme(\''+t.id+'\')">削除</button>')+'</div>';
+  }).join('');
+}
+async function importThemeFile(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  try{
+    if(f.size>2*1024*1024) throw new Error('ファイルが大きすぎます（2MBまで）');
+    const t=normalizeTheme(JSON.parse(await f.text()));
+    if(BUILTIN_THEMES.some(b=>b.id===t.id)) t.id='u'+Date.now().toString(36);
+    themes=themes.filter(x=>x.id!==t.id); themes.push(t);
+    setThemeId(t.id);
+    toast('✓ テーマ「'+t.name+'」を読み込みました');
+  }catch(e){ toast('⚠ '+(e.message||'読み込みに失敗しました')); }
+}
+function delTheme(id){
+  const t=themes.find(x=>x.id===id); if(!t||!confirm('テーマ「'+t.name+'」を削除しますか？')) return;
+  themes=themes.filter(x=>x.id!==id);
+  if(cfg.themeId===id){cfg.themeId=null;applyTheme(null);}
+  saveMetaToDB(); renderThemeList(); toast('削除しました');
+}
+function dlJSON(obj,name){
+  const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function sampleTheme(){
+  return {format:'musicflow-theme',version:1,id:'my-theme',name:'My Theme',author:'',mode:'dark',colors:Object.assign({},DEFAULT_COLORS),gradient:{from:'#7c5cfc',to:'#c471ed',angle:135},radius:{card:16,button:20,banner:22},font:'',css:''};
+}
+function exportTheme(){
+  const t=activeTheme();
+  const o=t?Object.assign(sampleTheme(),JSON.parse(JSON.stringify(t)),{colors:Object.assign({},DEFAULT_COLORS,t.colors)}):sampleTheme();
+  delete o.builtin;
+  dlJSON(o,o.id+'.mftheme.json');
+  toast(t?'現在のテーマを書き出しました':'テンプレートを書き出しました');
+}
+function copyThemePrompt(){
+  const p='あなたはWeb音楽プレーヤー「MusicFlow」のUIテーマを作るデザイナーです。下記の仕様に厳密に従い、テーマのJSONだけを出力してください（説明文・コードフェンスは不要）。\n\n'
+  +'【仕様】\n- format は "musicflow-theme"、version は 1 で固定\n- id は半角英数・_・- のみ（40文字以内）、name は40文字以内\n- mode は "dark" か "light"\n- colors のキーと意味: bg=全体の背景, s1〜s4=カード・パネルの面（s1が最も背景に近く、s4が最も目立つ）, a=アクセント色, a2=アクセントの明るい色, t=本文文字, t2=補助文字, t3=薄い文字, red=お気に入りの赤, gold=強調色\n- 色は #RGB / #RRGGBB / #RRGGBBAA / rgb() / rgba() / hsl() / hsla() のみ\n- gradient は {from,to,angle(0-360)}（ボタンや再生ボタンのグラデーション）\n- radius は card/button/banner を 0〜40 の数値で（角丸）\n- font は任意のフォント名リスト（外部読み込み不可。例: "Hiragino Sans, Yu Gothic"）\n- bgImage は任意。data:image/...;base64,... 形式で約1MBまで\n- css は任意の追加CSS（30KBまで）。@import・@font-face・外部url()は禁止。url() は data:image のみ。使えるセレクタ: #sh(ホーム) #sp(Now) #sl(ライブラリ) #spl(プレイリスト) #ss(検索) #sst(統計) #sset(設定) #nav #mini #hban .hc .hcv .ti .hbtn .pl .cb #pb #jkdisc #jkrot .mp .tog-tr\n- 文字と背景のコントラストを十分に確保すること\n\n【出力例】\n'
+  +JSON.stringify(sampleTheme(),null,2)+'\n\n【作りたいUIのイメージ】\n（ここに希望を書いてください。例: 夜の海をイメージした青系の落ち着いたデザイン）';
+  const done=()=>toast('✓ プロンプトをコピーしました。AIに貼り付けてください');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p).then(done,()=>fbCopy(p,done));}
+  else fbCopy(p,done);
+}
+function fbCopy(text,cb){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');cb();}catch(e){toast('コピーできませんでした');}
+  ta.remove();
+}
 
 // ═══ START ═══
 buildTutDots();
