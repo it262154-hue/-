@@ -486,6 +486,10 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
 .thck{color:var(--a2);font-weight:800;font-size:16px}
 .thdel{background:none;border:none;color:var(--red);font-size:12px;cursor:pointer;padding:6px;font-weight:700}
 #thfi{display:none}
+#pvbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:650;display:flex;align-items:center;gap:8px;background:rgba(24,24,42,.96);color:#eeeeff;border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:8px 8px 8px 16px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.6);backdrop-filter:blur(12px);white-space:nowrap;max-width:94vw}
+#pvbar b{font-weight:800}
+#pvbar button{border:none;border-radius:18px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#7c5cfc,#c471ed);color:#fff}
+#pvbar button.c{background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -813,6 +817,7 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
   <div class="bghint">ChatGPTやClaudeに「AI用プロンプト」を貼り付けて好きなUIを伝えると、テーマファイル(.json)が生成されます。それを「テーマを読み込む」で選ぶと着せ替えできます。</div>
   <input type="file" id="thfi" accept=".json,application/json" onchange="importThemeFile(this)">
   <div class="seth">再生</div>
+  <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#7c5cfc,#c471ed)"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7"/><polyline points="21 3 21 8 16 8"/></svg></div><div class="setl">レコードを回転させる<div class="setsb">OFFにすると再生中もジャケットが止まったままになります</div></div><label class="tog"><input type="checkbox" id="togspin" checked onchange="cfg.spin=this.checked;syncSpinBtn();syncJK();saveMetaToDB()"><div class="tog-tr"></div><div class="tog-th"></div></label></div>
   <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#44cc88,#66eebb)"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg></div><div class="setl">クロスフェード<div class="setsb">曲間をスムーズに切り替え</div></div><label class="tog"><input type="checkbox" id="togcf" onchange="cfg.cf=this.checked;saveCfg()"><div class="tog-tr"></div><div class="tog-th"></div></label></div>
   <div class="seth">アカウント</div>
   <div class="acct-row" id="acct-row">
@@ -934,6 +939,7 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
 <!-- ─── CTX ─── -->
 <div id="ctx"></div>
 <!-- ─── TOAST ─── -->
+<div id="pvbar" class="hide"><span>プレビュー中：<b id="pvname"></b></span><button onclick="pvCommit()">適用</button><button class="c" onclick="pvCancel()">戻す</button></div>
 <div id="toast"></div>
 
 <script>
@@ -961,8 +967,8 @@ const EQP={'フラット':[0,0,0,0,0,0,0,0,0,0],'ポップ':[1,-1,0,2,4,4,2,1,1,
 
 // ═══ INDEXEDDB ═══
 // 背景素材は既存の 'files' ストアに 'B' 始まりのIDで保存（DBバージョン変更なし＝既存データと完全互換）
-const DB_NAME='MusicFlowDB', DB_VER=1;
-const STORE_FILES='files', STORE_META='meta';
+const DB_NAME='MusicFlowDB', DB_VER=2;
+const STORE_FILES='files', STORE_META='meta', STORE_TA='themeAssets';
 let db=null;
 
 function openDB(){
@@ -972,6 +978,7 @@ function openDB(){
       const d=e.target.result;
       if(!d.objectStoreNames.contains(STORE_FILES)) d.createObjectStore(STORE_FILES,{keyPath:'id'});
       if(!d.objectStoreNames.contains(STORE_META))  d.createObjectStore(STORE_META,{keyPath:'key'});
+      if(!d.objectStoreNames.contains(STORE_TA))    d.createObjectStore(STORE_TA,{keyPath:'key'});
     };
     req.onsuccess=e=>{db=e.target.result;res(db);};
     req.onerror=e=>rej(e.target.error);
@@ -1394,6 +1401,7 @@ function syncJK(){
 }
 const PLIC='<polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/>',PAUSIC='<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>';
 function syncPB(){
+  document.body.classList.toggle('is-playing',isPlay);
   $('pbsvg').innerHTML=isPlay?PAUSIC:PLIC;
   $('fhpbsvg').innerHTML=isPlay?PAUSIC:PLIC;
   $('mpb').innerHTML=isPlay?`<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2">${PAUSIC}</svg>`:`<svg viewBox="0 0 24 24">${PLIC}</svg>`;
@@ -1549,10 +1557,10 @@ function renderHome(){
   const added=[...lib].sort((a,b)=>b.addedAt-a.addedAt).slice(0,12);
   const fav=lib.filter(t=>t.loved).slice(0,12);
   root.innerHTML=
+    secHTML('fav','お気に入り',fav,"openSmart('fav')",'♥ をつけた曲がここに並びます。')+
     secHTML('recent','最近再生した曲',recent,"openSmart('recent')",'まだ再生履歴がありません。曲を再生するとここに表示されます。')+
     secHTML('rec','おすすめ',rec,'', 'おすすめを表示するには曲を追加してください。')+
-    secHTML('new','最近追加した曲',added,"goTab('sl')",'最近追加した曲はありません。')+
-    secHTML('fav','お気に入り',fav,"openSmart('fav')",'♥ をつけた曲がここに並びます。');
+    secHTML('new','最近追加した曲',added,"goTab('sl')",'最近追加した曲はありません。');
   root.querySelectorAll('.hrow').forEach(r=>{if(lefts[r.dataset.k])r.scrollLeft=lefts[r.dataset.k];});
   sc.scrollTop=top;
   renderBanner();
@@ -1936,7 +1944,7 @@ async function clearAll(){
   bgTok++; bgClear(); bgCurId=null; $('nowbg').classList.remove('show'); $('sp').classList.remove('hasbg');
   lib=[];bgs=[];playlists=[];hist=[];themes=[];cfg.themeId=null;curIdx=-1;recIds=null;recDirty=true;
   applyTheme(null);renderThemeList();
-  await idbClear(STORE_FILES);await idbClear(STORE_META);
+  await idbClear(STORE_FILES);await idbClear(STORE_META);await idbClear(STORE_TA);
   renderLib();renderPLs();renderStats();renderBgGrid();calcDBSize();updateMini();
   $('inf-tit').textContent='曲を選んでください';
   $('inf-art').textContent='—';
@@ -2168,7 +2176,7 @@ function openTut(){
 function closeTut(){$('tut').classList.remove('on');}
 
 // ═══ SPIN / ANIMATION SETTINGS ═══
-function syncSpinBtn(){const b=$('nm-spin');if(b)b.classList.toggle('off',cfg.spin===false);}
+function syncSpinBtn(){const b=$('nm-spin');if(b)b.classList.toggle('off',cfg.spin===false);const c=$('togspin');if(c)c.checked=cfg.spin!==false;}
 function togSpin(){cfg.spin=cfg.spin===false;syncSpinBtn();syncJK();saveMetaToDB();toast(cfg.spin?'レコード回転 ON':'レコード回転 OFF');}
 function togAnim(cb){cfg.anim=cb.checked;document.body.classList.toggle('no-anim',!cfg.anim);saveMetaToDB();}
 
@@ -2199,8 +2207,8 @@ function sanitizeCss(css){
 function normalizeTheme(raw){
   if(!raw||typeof raw!=='object') throw new Error('JSONの形式が正しくありません');
   if(raw.format!=='musicflow-theme') throw new Error('MusicFlowのテーマファイルではありません（format）');
-  if(raw.version!==1) throw new Error('未対応のバージョンです（version は 1）');
-  const t={format:'musicflow-theme',version:1};
+  if(raw.version!==1&&raw.version!==2) throw new Error('未対応のバージョンです（version は 1 か 2）');
+  const t={format:'musicflow-theme',version:raw.version};
   t.name=String(raw.name||'').trim().slice(0,40);
   if(!t.name) throw new Error('name がありません');
   t.author=String(raw.author||'').slice(0,40);
@@ -2230,7 +2238,142 @@ function normalizeTheme(raw){
   return t;
 }
 
-let _thVars=[];
+// ═══ THEME v2: 背景 / アイコン / ボタン / 装飾素材 ═══
+// テーマJSON(version 2)の追加項目:
+//  files:{"images/x.svg":"<svg…>" | "data:image/png;base64,…"}  ← 画像はテーマ内に同梱（相対パスで参照）
+//  backgrounds:{home|library|playlist|search|stats|settings:{image,color,gradient,fit(cover|contain|tile),dim(0-0.9)}}
+//  icons / buttons:{スロット名:"images/x.svg"}（スロット名は SLOTS のキー）
+//  assets:{nav|mini|card|panel|seekbar:"images/x.png"}
+const SCREENS={home:'#sh',library:'#sl',playlist:'#spl',search:'#ss',stats:'#sst',settings:'#sset'};
+const SLOTS={
+ home:{h:[['.nt[data-t="sh"]',21]]},
+ now:{h:[['.nt[data-t="sp"]',21]]},
+ library:{h:[['.nt[data-t="sl"]',21]]},
+ playlist:{h:[['.nt[data-t="spl"]',21]]},
+ search:{h:[['.nt[data-t="ss"]',21],['.gearbtn[aria-label="検索"]',20]]},
+ stats:{h:[['.nt[data-t="sst"]',21]]},
+ settings:{h:[['.gearbtn[aria-label="設定"]',20]]},
+ fav:{h:[['#mfav',18]],tg:1},
+ shuffle:{h:[['#bshuf',24]],tg:1},
+ repeat:{h:[['#brep',24]],tg:1},
+ random:{h:[['#mrand',18]],tg:1},
+ queue:{h:[['.md[onclick="openQ()"]',18]]},
+ volume:{h:[['#volic',24]],txt:1},
+ prev:{h:[['button[onclick="prevTrk()"]',26]]},
+ next:{h:[['button[onclick="nextTrk()"]',26]]},
+ play:{h:[['#pb',58],['#fhpb',50],['#mpb',26]],st:'play'},
+ pause:{h:[['#pb',58],['#fhpb',50],['#mpb',26]],st:'pause'}
+};
+const ASSET_SEL={nav:'#nav',mini:'#mini',card:'.sc,.hemp,#lyrbox,#modes',panel:'.mp,#login-card,#tut-box',seekbar:'#sk-fill,#mfill',jacket:'.hcv'};
+const REF_RE=/^[A-Za-z0-9_\-\/.]{1,80}$/;
+const MAX_ASSET_CHARS=2000000, MAX_ASSET_TOTAL=12*1024*1024, MAX_ASSET_FILES=60;
+
+function sanitizeSvg(t){
+  if(!/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(t)) throw new Error('SVGの形式が不正です');
+  if(/<\s*(script|foreignObject|iframe|object|embed)|<!DOCTYPE|<!ENTITY|\son[a-z]+\s*=|javascript:/i.test(t)) throw new Error('SVGに使用できない記述があります');
+  if(/(?:xlink:)?href\s*=\s*["'](?!#|data:image\/)/i.test(t)||/url\(\s*(?!['"]?(#|data:image\/))/i.test(t)) throw new Error('SVGに外部参照があります');
+}
+function b64ToBuf(b64){const b=atob(b64),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer;}
+function bufToB64(buf){const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);}
+function parseThemeFiles(files){
+  const out={}; if(!files) return out;
+  if(typeof files!=='object') throw new Error('files の形式が不正です');
+  const keys=Object.keys(files);
+  if(keys.length>MAX_ASSET_FILES) throw new Error('画像が多すぎます（'+MAX_ASSET_FILES+'点まで）');
+  let total=0;
+  for(const k of keys){
+    if(!REF_RE.test(k)||k.includes('..')||k[0]==='/') throw new Error('files のパス名が不正です: '+k);
+    const v=files[k];
+    if(typeof v!=='string') throw new Error(k+' の値が文字列ではありません');
+    if(v.length>MAX_ASSET_CHARS) throw new Error(k+' が大きすぎます（約1.5MBまで）');
+    let mime,data;
+    if(/^\s*(<\?xml|<!--|<svg)/i.test(v)){ sanitizeSvg(v); mime='image/svg+xml'; data=new TextEncoder().encode(v).buffer; }
+    else{
+      const m=/^data:(image\/(?:png|jpeg|jpg|webp|gif|avif|svg\+xml));base64,([A-Za-z0-9+\/=]+)$/.exec(v.trim());
+      if(!m) throw new Error(k+' は PNG/JPEG/WebP/GIF/SVG の data URI かSVG文字列にしてください');
+      mime=m[1]==='image/jpg'?'image/jpeg':m[1]; data=b64ToBuf(m[2]);
+      if(mime==='image/svg+xml') sanitizeSvg(new TextDecoder().decode(data));
+    }
+    total+=data.byteLength; if(total>MAX_ASSET_TOTAL) throw new Error('画像の合計が大きすぎます（12MBまで）');
+    out[k]={mime,data};
+  }
+  return out;
+}
+function normGrad(g,where){
+  const f=String(g.from||'').trim(),to=String(g.to||'').trim();
+  if(!COLOR_RE.test(f)||!COLOR_RE.test(to)) throw new Error(where+' の色が不正です');
+  const a=Number(g.angle); return {from:f,to:to,angle:isFinite(a)?Math.max(0,Math.min(360,a)):135};
+}
+function parseThemeFull(raw){
+  const t=normalizeTheme(raw);
+  const files=parseThemeFiles(raw.files);
+  const used=new Set();
+  const ref=(v,where)=>{
+    v=String(v||'').trim();
+    if(!REF_RE.test(v)||v.includes('..')||!files[v]) throw new Error(where+' の画像 "'+v+'" が files にありません');
+    used.add(v); return v;
+  };
+  if(raw.backgrounds&&typeof raw.backgrounds==='object'){
+    t.backgrounds={};
+    for(const k of Object.keys(SCREENS)){
+      const b=raw.backgrounds[k]; if(!b) continue;
+      const o=typeof b==='string'?{image:b}:b, n={};
+      if(o.image) n.image=ref(o.image,'backgrounds.'+k);
+      if(o.color){const c=String(o.color).trim(); if(!COLOR_RE.test(c)) throw new Error('backgrounds.'+k+'.color が不正です'); n.color=c;}
+      if(o.gradient) n.gradient=normGrad(o.gradient,'backgrounds.'+k+'.gradient');
+      n.fit=['cover','contain','tile'].includes(o.fit)?o.fit:'cover';
+      const d=Number(o.dim); n.dim=isFinite(d)?Math.max(0,Math.min(.9,d)):0;
+      t.backgrounds[k]=n;
+    }
+  }
+  for(const sec of ['icons','buttons']){
+    const src=raw[sec]; if(!src||typeof src!=='object') continue;
+    t[sec]={};
+    for(const k of Object.keys(src)){ if(SLOTS[k]) t[sec][k]=ref(src[k],sec+'.'+k); }
+  }
+  if(raw.assets&&typeof raw.assets==='object'){
+    t.assets={};
+    for(const k of Object.keys(ASSET_SEL)){ if(raw.assets[k]) t.assets[k]=ref(raw.assets[k],'assets.'+k); }
+  }
+  t.assetPaths=[...used];
+  const keep={}; used.forEach(p=>keep[p]=files[p]);
+  return {theme:t,files:keep};
+}
+function buildCoreCss(t,urls){
+  const U=p=>'url("'+urls[p]+'")', has=p=>!!urls[p];
+  const light=t.mode?t.mode==='light':!cfg.dark, ov=light?'255,255,255':'0,0,0';
+  let o='';
+  const B=t.backgrounds||{};
+  for(const k of Object.keys(B)){
+    const sel=SCREENS[k]; if(!sel) continue; const b=B[k], im=[], sz=[], rp=[];
+    if(b.dim>0){const c='rgba('+ov+','+b.dim+')';im.push('linear-gradient('+c+','+c+')');sz.push('100% 100%');rp.push('no-repeat');}
+    if(b.image&&has(b.image)){im.push(U(b.image));sz.push(b.fit==='tile'?'auto':b.fit);rp.push(b.fit==='tile'?'repeat':'no-repeat');}
+    if(b.gradient){im.push('linear-gradient('+b.gradient.angle+'deg,'+b.gradient.from+','+b.gradient.to+')');sz.push('100% 100%');rp.push('no-repeat');}
+    if(!im.length&&!b.color) continue;
+    o+=sel+'{'+(b.color?'background-color:'+b.color+';':'')+(im.length?'background-image:'+im.join(',')+';background-size:'+sz.join(',')+';background-repeat:'+rp.join(',')+';background-position:center;':'')+'}\n';
+  }
+  const m=Object.assign({},t.icons||{},t.buttons||{});
+  for(const k of Object.keys(m)){
+    const d=SLOTS[k]; if(!d||!has(m[k])) continue;
+    const pre=d.st==='play'?'body:not(.is-playing) ':d.st==='pause'?'body.is-playing ':'';
+    for(const [sel,size] of d.h){
+      if(d.txt) o+=pre+sel+'{font-size:0}\n'; else o+=pre+sel+' svg{display:none}\n';
+      o+=pre+sel+'::before{content:"";display:block;flex-shrink:0;margin:0 auto;width:'+size+'px;height:'+size+'px;background:'+U(m[k])+' center/contain no-repeat}\n';
+      if(d.tg) o+=sel+'::before{opacity:.6}\n'+sel+'.on::before{opacity:1;filter:drop-shadow(0 0 6px var(--a2))}\n';
+      if(d.st&&(sel==='#pb'||sel==='#fhpb')) o+=pre+sel+'{background:none;box-shadow:none}\n';
+    }
+  }
+  const A=t.assets||{};
+  for(const k of Object.keys(A)){
+    if(!ASSET_SEL[k]||!has(A[k])) continue;
+    if(k==='jacket'){o+='.hcv::after{content:"";position:absolute;inset:0;background:'+U(A[k])+' center/100% 100% no-repeat;pointer-events:none;z-index:2}\n';continue;}
+    o+=ASSET_SEL[k]+'{background-image:'+U(A[k])+';background-size:'+(k==='seekbar'?'auto 100%':'cover')+';background-position:center}\n';
+  }
+  return o;
+}
+// @@UI
+
+let _thVars=[], _thTok=0, _thUrls=[];
 function applyAccentVars(){
   if(!cfg.accent) return;
   const r=document.documentElement.style;
@@ -2238,12 +2381,23 @@ function applyAccentVars(){
   r.setProperty('--a2',cfg.accent2||cfg.accent);
   r.setProperty('--ag','linear-gradient(135deg,'+cfg.accent+','+(cfg.accent2||cfg.accent)+')');
 }
-function applyTheme(t){
-  const r=document.documentElement.style;
+function themeStyleEl(id){
+  let el=$(id); if(!el){el=document.createElement('style');el.id=id;document.head.appendChild(el);} return el;
+}
+async function loadThemeUrls(t){
+  const urls={};
+  for(const p of t.assetPaths||[]){
+    const r=await idbGet(STORE_TA,t.id+'|'+p); if(!r) continue;
+    urls[p]=URL.createObjectURL(new Blob([r.data],{type:r.mime}));
+  }
+  return urls;
+}
+async function applyTheme(t){
+  const tok=++_thTok, r=document.documentElement.style;
   _thVars.forEach(k=>r.removeProperty(k)); _thVars=[];
-  let st=$('mf-theme-css');
-  if(!st){st=document.createElement('style');st.id='mf-theme-css';document.head.appendChild(st);}
-  st.textContent='';
+  _thUrls.forEach(u=>URL.revokeObjectURL(u)); _thUrls=[];
+  const core=themeStyleEl('mf-theme-core'), st=themeStyleEl('mf-theme-css');
+  core.textContent=''; st.textContent='';
   applyAccentVars();
   document.body.classList.toggle('light',!cfg.dark);
   const meta=document.querySelector('meta[name="theme-color"]');
@@ -2251,7 +2405,7 @@ function applyTheme(t){
   const set=(k,v)=>{r.setProperty(k,v);_thVars.push(k);};
   const c=t.colors||{};
   Object.keys(c).forEach(k=>set('--'+k,c[k]));
-  if(t.gradient) set('--ag','linear-gradient(' +t.gradient.angle+'deg,'+t.gradient.from+','+t.gradient.to+')');
+  if(t.gradient) set('--ag','linear-gradient('+t.gradient.angle+'deg,'+t.gradient.from+','+t.gradient.to+')');
   else if(c.a) set('--ag','linear-gradient(135deg,'+c.a+','+(c.a2||c.a)+')');
   if(t.mode) document.body.classList.toggle('light',t.mode==='light');
   if(t.radius){
@@ -2261,59 +2415,100 @@ function applyTheme(t){
   }
   if(t.font) set('--mf-font',t.font+",-apple-system,'Segoe UI',system-ui,sans-serif");
   if(t.bgImage) set('--mf-bg-image','url("'+t.bgImage+'")');
-  if(t.css) st.textContent=t.css;
   if(meta&&c.bg) meta.content=c.bg;
+  let urls={};
+  if(t.assetPaths&&t.assetPaths.length){
+    try{urls=await loadThemeUrls(t);}catch(e){console.warn('theme assets',e);}
+    if(tok!==_thTok){Object.values(urls).forEach(u=>URL.revokeObjectURL(u));return;}
+    _thUrls=Object.values(urls);
+  }
+  core.textContent=buildCoreCss(t,urls);
+  if(t.css) st.textContent=t.css;
+}
+async function saveThemeAssets(t,files){
+  for(const p of Object.keys(files)) await idbPut(STORE_TA,{key:t.id+'|'+p,themeId:t.id,path:p,mime:files[p].mime,data:files[p].data});
+}
+async function delThemeAssets(t){
+  for(const p of t.assetPaths||[]) { try{await idbDel(STORE_TA,t.id+'|'+p);}catch(e){} }
 }
 function setThemeId(id){
+  if(_pv) pvEnd();
   cfg.themeId=(id==='default')?null:id;
   applyTheme(activeTheme());
   saveMetaToDB(); renderThemeList();
   const t=activeTheme(); toast('テーマ: '+(t?t.name:'MusicFlow（標準）'));
 }
+// プレビュー（確定するまで保存しない）
+let _pv=null;
+function previewTheme(id){
+  const t=allThemes().find(x=>x.id===id); if(!t) return;
+  _pv=id; applyTheme(t);
+  $('pvname').textContent=t.name; $('pvbar').classList.remove('hide');
+  goTab('sh');
+}
+function pvEnd(){_pv=null;$('pvbar').classList.add('hide');}
+function pvCommit(){const id=_pv;pvEnd();if(id)setThemeId(id);}
+function pvCancel(){pvEnd();applyTheme(activeTheme());renderThemeList();goTab('sset');}
 function renderThemeList(){
   const el=$('themelist'); if(!el) return;
   const cur=cfg.themeId||'default';
   el.innerHTML=allThemes().map(t=>{
     const c=Object.assign({},DEFAULT_COLORS,t.colors||{});
     const sw='linear-gradient(135deg,'+c.bg+' 0 40%,'+c.s3+' 40% 60%,'+c.a+' 60% 100%)';
-    return '<div class="thr'+(t.id===cur?' on':'')+'" onclick="setThemeId(\''+t.id+'\')"><div class="thsw" style="background:'+sw+'"></div><div style="flex:1;min-width:0"><div class="thn">'+esc(t.name)+'</div><div class="ths">'+(t.builtin?'標準テーマ':'読み込み済み')+(t.author?' ・ '+esc(t.author):'')+'</div></div>'+(t.id===cur?'<span class="thck">✓</span>':'')+(t.builtin?'':'<button class="thdel" onclick="event.stopPropagation();delTheme(\''+t.id+'\')">削除</button>')+'</div>';
+    const n=(t.assetPaths||[]).length;
+    const on=t.id===cur;
+    return '<div class="thr'+(on?' on':'')+'" onclick="setThemeId(\''+t.id+'\')"><div class="thsw" style="background:'+sw+'"></div><div style="flex:1;min-width:0"><div class="thn">'+esc(t.name)+'</div><div class="ths">'+(t.builtin?'標準テーマ':'読み込み済み')+(n?' ・ 画像'+n+'点':'')+(t.author?' ・ '+esc(t.author):'')+'</div></div>'+(on?'<span class="thck">✓</span>':'<button class="thdel" style="color:var(--a2)" onclick="event.stopPropagation();previewTheme(\''+t.id+'\')">試す</button>')+(t.builtin?'':'<button class="thdel" onclick="event.stopPropagation();delTheme(\''+t.id+'\')">削除</button>')+'</div>';
   }).join('');
 }
 async function importThemeFile(inp){
   const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  showLoad(true);
   try{
-    if(f.size>2*1024*1024) throw new Error('ファイルが大きすぎます（2MBまで）');
-    const t=normalizeTheme(JSON.parse(await f.text()));
+    if(f.size>24*1024*1024) throw new Error('ファイルが大きすぎます（24MBまで）');
+    const {theme:t,files}=parseThemeFull(JSON.parse(await f.text()));
     if(BUILTIN_THEMES.some(b=>b.id===t.id)) t.id='u'+Date.now().toString(36);
+    const old=themes.find(x=>x.id===t.id); if(old) await delThemeAssets(old);
+    await saveThemeAssets(t,files);
     themes=themes.filter(x=>x.id!==t.id); themes.push(t);
-    setThemeId(t.id);
-    toast('✓ テーマ「'+t.name+'」を読み込みました');
+    await saveMetaToDB(); renderThemeList(); calcDBSize();
+    previewTheme(t.id);
+    toast('✓ 「'+t.name+'」を読み込みました。プレビュー中です');
   }catch(e){ toast('⚠ '+(e.message||'読み込みに失敗しました')); }
+  showLoad(false);
 }
-function delTheme(id){
+async function delTheme(id){
   const t=themes.find(x=>x.id===id); if(!t||!confirm('テーマ「'+t.name+'」を削除しますか？')) return;
+  await delThemeAssets(t);
   themes=themes.filter(x=>x.id!==id);
   if(cfg.themeId===id){cfg.themeId=null;applyTheme(null);}
-  saveMetaToDB(); renderThemeList(); toast('削除しました');
+  await saveMetaToDB(); renderThemeList(); calcDBSize(); toast('削除しました');
 }
 function dlJSON(obj,name){
   const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}), u=URL.createObjectURL(b), a=document.createElement('a');
   a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
 }
 function sampleTheme(){
-  return {format:'musicflow-theme',version:1,id:'my-theme',name:'My Theme',author:'',mode:'dark',colors:Object.assign({},DEFAULT_COLORS),gradient:{from:'#7c5cfc',to:'#c471ed',angle:135},radius:{card:16,button:20,banner:22},font:'',css:''};
+  return {format:'musicflow-theme',version:2,id:'my-theme',name:'My Theme',author:'',mode:'dark',colors:Object.assign({},DEFAULT_COLORS),gradient:{from:'#7c5cfc',to:'#c471ed',angle:135},radius:{card:16,button:20,banner:22},font:'',css:'',files:{},backgrounds:{},icons:{},buttons:{},assets:{}};
 }
-function exportTheme(){
+async function exportTheme(){
   const t=activeTheme();
-  const o=t?Object.assign(sampleTheme(),JSON.parse(JSON.stringify(t)),{colors:Object.assign({},DEFAULT_COLORS,t.colors)}):sampleTheme();
-  delete o.builtin;
+  const o=sampleTheme();
+  if(t){
+    const cp=JSON.parse(JSON.stringify(t)); delete cp.builtin; delete cp.assetPaths;
+    Object.assign(o,cp,{version:2,colors:Object.assign({},DEFAULT_COLORS,t.colors)});
+    for(const p of t.assetPaths||[]){
+      const r=await idbGet(STORE_TA,t.id+'|'+p); if(!r) continue;
+      o.files[p]=r.mime==='image/svg+xml'?new TextDecoder().decode(r.data):'data:'+r.mime+';base64,'+bufToB64(r.data);
+    }
+  }
   dlJSON(o,o.id+'.mftheme.json');
   toast(t?'現在のテーマを書き出しました':'テンプレートを書き出しました');
 }
 function copyThemePrompt(){
   const p='あなたはWeb音楽プレーヤー「MusicFlow」のUIテーマを作るデザイナーです。下記の仕様に厳密に従い、テーマのJSONだけを出力してください（説明文・コードフェンスは不要）。\n\n'
-  +'【仕様】\n- format は "musicflow-theme"、version は 1 で固定\n- id は半角英数・_・- のみ（40文字以内）、name は40文字以内\n- mode は "dark" か "light"\n- colors のキーと意味: bg=全体の背景, s1〜s4=カード・パネルの面（s1が最も背景に近く、s4が最も目立つ）, a=アクセント色, a2=アクセントの明るい色, t=本文文字, t2=補助文字, t3=薄い文字, red=お気に入りの赤, gold=強調色\n- 色は #RGB / #RRGGBB / #RRGGBBAA / rgb() / rgba() / hsl() / hsla() のみ\n- gradient は {from,to,angle(0-360)}（ボタンや再生ボタンのグラデーション）\n- radius は card/button/banner を 0〜40 の数値で（角丸）\n- font は任意のフォント名リスト（外部読み込み不可。例: "Hiragino Sans, Yu Gothic"）\n- bgImage は任意。data:image/...;base64,... 形式で約1MBまで\n- css は任意の追加CSS（30KBまで）。@import・@font-face・外部url()は禁止。url() は data:image のみ。使えるセレクタ: #sh(ホーム) #sp(Now) #sl(ライブラリ) #spl(プレイリスト) #ss(検索) #sst(統計) #sset(設定) #nav #mini #hban .hc .hcv .ti .hbtn .pl .cb #pb #jkdisc #jkrot .mp .tog-tr\n- 文字と背景のコントラストを十分に確保すること\n\n【出力例】\n'
-  +JSON.stringify(sampleTheme(),null,2)+'\n\n【作りたいUIのイメージ】\n（ここに希望を書いてください。例: 夜の海をイメージした青系の落ち着いたデザイン）';
+  +'【基本】\n- format は "musicflow-theme"、version は 2 で固定\n- id は半角英数・_・- のみ（40文字以内）、name は40文字以内\n- mode は "dark" か "light"\n- colors のキーと意味: bg=全体の背景, s1〜s4=カード・パネルの面（s1が最も背景に近く、s4が最も目立つ）, a=アクセント色, a2=アクセントの明るい色, t=本文文字, t2=補助文字, t3=薄い文字, red=お気に入りの赤, gold=強調色\n- 色は #RGB / #RRGGBB / #RRGGBBAA / rgb() / rgba() / hsl() / hsla() のみ\n- gradient は {from,to,angle(0-360)}、radius は card/button/banner を 0〜40 の数値で\n- font はフォント名リスト（外部読み込み不可）。css は任意の追加CSS（30KBまで。@import・@font-face・外部url()禁止、url() は data:image のみ）\n\n'
+  +'【画像素材（テーマ内で完結させる）】\n- 画像は "files" にまとめ、キーは相対パス（例 "images/home-bg.svg"）、値は「SVGの文字列」または「data:image/png;base64,… 形式」（PNG/JPEG/WebP/GIF/SVG、1点約1.5MBまで、最大60点）\n- SVGは <svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'…\'>…</svg> の形で、JSON文字列内なので属性は必ずシングルクォートにすること。script・foreignObject・on*属性・外部参照は禁止\n- アイコン・ボタン用のSVGは透過背景の正方形（viewBox 0 0 64 64 など）にすること\n- backgrounds: 画面ごとの背景。キーは '+Object.keys(SCREENS).join(' / ')+'。値は {"image":"パス","color":"色","gradient":{…},"fit":"cover|contain|tile","dim":0〜0.9(暗さ)}（NOW画面は対象外）\n- icons / buttons: キーは '+Object.keys(SLOTS).join(' / ')+'（play=再生中でない時、pause=再生中の時のボタン画像。値は files のパス）\n- assets: nav(ナビバー) / mini(ミニプレイヤー) / card(カード) / panel(ポップアップ) / seekbar(再生バー) の背景画像、jacket(HOMEのジャケット枠。透過PNG/SVGの額縁を上に重ねる)（files のパス）\n- 画面レイアウトやボタンの位置は変えられません。見た目だけをデザインしてください\n- 文字と背景のコントラストを十分に確保すること\n\n【出力例（画像なしの最小形）】\n'
+  +JSON.stringify(sampleTheme(),null,2)+'\n\n【作りたいUIのイメージ】\n（ここに希望を書いてください。例: 桜並木をテーマに、HOMEは桜の背景、再生ボタンは花びらのイラスト）';
   const done=()=>toast('✓ プロンプトをコピーしました。AIに貼り付けてください');
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p).then(done,()=>fbCopy(p,done));}
   else fbCopy(p,done);
