@@ -1,0 +1,16 @@
+// MusicFlow Service Worker: ネットワーク優先（常に最新を取得、オフライン時のみキャッシュ）
+const CACHE = 'musicflow-v1';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin || r.headers.has('range')) return;
+  e.respondWith(
+    fetch(r, { cache: 'no-cache' }).then(res => {
+      if (res.ok) { const c = res.clone(); caches.open(CACHE).then(ca => ca.put(r, c)); }
+      return res;
+    }).catch(() => caches.match(r).then(m => m || caches.match('./')))
+  );
+});
