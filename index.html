@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="MusicFlow">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="media-content" content="audio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>MusicFlow</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -487,6 +489,9 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
 .thdel{background:none;border:none;color:var(--red);font-size:12px;cursor:pointer;padding:6px;font-weight:700}
 #thfi{display:none}
 #pvbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:650;display:flex;align-items:center;gap:8px;background:rgba(24,24,42,.96);color:#eeeeff;border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:8px 8px 8px 16px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.6);backdrop-filter:blur(12px);white-space:nowrap;max-width:94vw}
+#bkbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:660;display:flex;align-items:center;gap:8px;background:rgba(24,24,42,.97);color:#eeeeff;border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:8px 8px 8px 16px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:94vw}
+#bkbar button{border:none;border-radius:18px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#44cc88,#2aa86a);color:#fff;white-space:nowrap}
+#bkbar button.c{background:rgba(255,255,255,.12)}
 #pvbar b{font-weight:800}
 #pvbar button{border:none;border-radius:18px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#7c5cfc,#c471ed);color:#fff}
 #pvbar button.c{background:rgba(255,255,255,.12)}
@@ -833,6 +838,12 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
   </div>
   <div class="seth">データ (IndexedDB)</div>
   <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#44aaff,#66ccff)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><div class="setl">ストレージ使用量<div class="setsb" id="dbsize">計算中...</div></div></div>
+  <div class="setr"><div class="setic" style="background:linear-gradient(135deg,#44cc88,#66eebb)"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div class="setl">バックアップ<div class="setsb" id="bkinfo">曲・プレイリスト・背景・テーマ・設定を1ファイルに保存します</div></div></div>
+  <div class="acts" style="padding-top:10px">
+    <button class="act" onclick="exportBackup()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>バックアップを作成</button>
+    <label class="act" for="bkfi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg>バックアップから復元</label>
+  </div>
+  <input type="file" id="bkfi" style="display:none" onchange="importBackup(this)">
   <div class="setr" style="cursor:pointer" onclick="clearAll()"><div class="setic" style="background:linear-gradient(135deg,#ff4444,#ff6666)"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg></div><div class="setl">ライブラリをクリア<div class="setsb" style="color:var(--red)">すべての曲・背景素材・IndexedDBデータを削除</div></div></div>
   <div class="setr"><div class="setic" style="background:var(--s3)"><svg viewBox="0 0 24 24" stroke="var(--t3)" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="setl">MusicFlow<div class="setsb" id="ver-sett" style="color:var(--a2);font-weight:700">β-1.1</div></div></div>
 </div>
@@ -939,6 +950,7 @@ body{font-family:var(--mf-font,-apple-system,BlinkMacSystemFont,'Segoe UI',syste
 <!-- ─── CTX ─── -->
 <div id="ctx"></div>
 <!-- ─── TOAST ─── -->
+<div id="bkbar" class="hide"><span id="bkmsg"></span><button id="bkgo">保存する</button><button class="c" onclick="bkClose()">閉じる</button></div>
 <div id="pvbar" class="hide"><span>プレビュー中：<b id="pvname"></b></span><button onclick="pvCommit()">適用</button><button class="c" onclick="pvCancel()">戻す</button></div>
 <div id="toast"></div>
 
@@ -2517,6 +2529,95 @@ function fbCopy(text,cb){
   const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
   try{document.execCommand('copy');cb();}catch(e){toast('コピーできませんでした');}
   ta.remove();
+}
+
+// ═══ PWA: Service Worker（最新版を優先取得） ═══
+if('serviceWorker' in navigator){
+  const hadCtl=!!navigator.serviceWorker.controller; let reloaded=false;
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const chk=()=>{try{reg.update();}catch(e){}};
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});
+    setInterval(chk,30*60*1000);
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadCtl||reloaded) return; reloaded=true;
+    if(typeof isPlay!=='undefined'&&isPlay) toast('新しいバージョンがあります。次回起動時に反映されます');
+    else location.reload();
+  });
+}
+
+// ═══ BACKUP / RESTORE ═══
+// 形式: "MFBK1\n"(6byte) + ヘッダ長(uint32 BE) + ヘッダJSON(UTF-8) + 各ファイルのバイナリを順に連結
+function idbEach(store,fn){return new Promise((res,rej)=>{const tx=db.transaction(store,'readonly');const rq=tx.objectStore(store).openCursor();
+  rq.onsuccess=e=>{const c=e.target.result;if(c){fn(c.value);c.continue();}};tx.oncomplete=()=>res();tx.onerror=e=>rej(e.target.error);});}
+function bkClose(){$('bkbar').classList.add('hide');}
+function bkShow(msg,fn){$('bkmsg').textContent=msg;$('bkgo').onclick=fn;$('bkbar').classList.remove('hide');}
+async function exportBackup(){
+  if(!db){toast('データベースが開けていません');return;}
+  showLoad(true); toast('バックアップを作成中…');
+  try{
+    await saveMetaToDB();
+    const metas=[], files=[], tas=[], parts=[];
+    await idbEach(STORE_META,r=>metas.push(r));
+    await idbEach(STORE_FILES,r=>{
+      const b=new Blob([r.data],{type:r.mime||''});
+      files.push({id:r.id,mime:r.mime||'',kind:r.kind||'',size:b.size}); parts.push(b);
+    });
+    await idbEach(STORE_TA,r=>{
+      const b=new Blob([r.data],{type:r.mime||''});
+      tas.push({key:r.key,themeId:r.themeId,path:r.path,mime:r.mime,size:b.size}); parts.push(b);
+    });
+    const head=new TextEncoder().encode(JSON.stringify({app:'musicflow',version:1,created:new Date().toISOString(),metas,files,tas}));
+    const lenb=new Uint8Array(4); new DataView(lenb.buffer).setUint32(0,head.length);
+    const blob=new Blob([new TextEncoder().encode('MFBK1\n'),lenb,head,...parts],{type:'application/octet-stream'});
+    const d=new Date(), pad=n=>String(n).padStart(2,'0');
+    const name='MusicFlow-backup-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.mfbackup';
+    const mb=(blob.size/1048576).toFixed(1);
+    showLoad(false);
+    bkShow('準備完了（'+mb+'MB・曲'+files.filter(f=>f.kind!=='bg').length+'件）',async()=>{
+      try{
+        const f=new File([blob],name,{type:'application/octet-stream'});
+        if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});toast('✓ 共有メニューから「ファイルに保存」を選んでください');}
+        else throw new Error('noshare');
+      }catch(e){
+        if(e&&e.name==='AbortError') return;
+        const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(u),60000); toast('✓ ダウンロードしました');
+      }
+    });
+  }catch(e){showLoad(false);console.error(e);toast('⚠ バックアップに失敗: '+(e.message||e));}
+}
+async function importBackup(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  if(!confirm('「'+f.name+'」から復元します。\n現在のデータに追加（同じ曲は上書き）されます。よろしいですか？')) return;
+  showLoad(true); toast('復元中…');
+  try{
+    const top=new DataView(await f.slice(0,10).arrayBuffer());
+    const magic=new TextDecoder().decode(await f.slice(0,6).arrayBuffer());
+    if(magic!=='MFBK1\n') throw new Error('MusicFlowのバックアップファイルではありません');
+    const hl=top.getUint32(6);
+    const H=JSON.parse(new TextDecoder().decode(await f.slice(10,10+hl).arrayBuffer()));
+    if(H.app!=='musicflow') throw new Error('バックアップの形式が不正です');
+    let off=10+hl, n=0;
+    for(const e of H.files){
+      const data=await f.slice(off,off+e.size).arrayBuffer(); off+=e.size;
+      const rec={id:e.id,data}; if(e.mime)rec.mime=e.mime; if(e.kind)rec.kind=e.kind;
+      await idbPut(STORE_FILES,rec); n++;
+      if(n%5===0) toast('復元中… '+n+'/'+H.files.length);
+    }
+    for(const e of H.tas){
+      const data=await f.slice(off,off+e.size).arrayBuffer(); off+=e.size;
+      await idbPut(STORE_TA,{key:e.key,themeId:e.themeId,path:e.path,mime:e.mime,data});
+    }
+    const get=k=>{const r=H.metas.find(m=>m.key===k);return r?r.value:null;};
+    const mergeBy=(cur,inc)=>{const m=new Map((cur||[]).map(x=>[x.id,x]));(inc||[]).forEach(x=>m.set(x.id,x));return [...m.values()];};
+    lib=mergeBy(lib,get('lib')); bgs=mergeBy(bgs,get('bgs')); playlists=mergeBy(playlists,get('playlists')); themes=mergeBy(themes,get('themes'));
+    const bh=get('hist'); if(bh&&!hist.length) hist=bh;
+    const bc=get('cfg'); if(bc) Object.assign(cfg,bc);
+    await saveMetaToDB();
+    showLoad(false); toast('✓ 復元しました。再読み込みします');
+    setTimeout(()=>location.reload(),1200);
+  }catch(e){showLoad(false);console.error(e);toast('⚠ '+(e.message||'復元に失敗しました'));}
 }
 
 // ═══ START ═══
